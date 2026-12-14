@@ -1,0 +1,571 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#101c2b">
+<title>CrewLedger</title>
+<style>
+*{box-sizing:border-box}
+body{
+margin:0;background:#101c2b;color:#fff;
+font-family:Arial,sans-serif;padding-bottom:90px
+}
+header{
+background:#0a1420;padding:22px;
+border-bottom:2px solid #f59e0b
+}
+h1{margin:0;font-size:26px}
+.tag{color:#f59e0b;font-size:11px;letter-spacing:3px}
+main{max-width:750px;margin:auto;padding:16px}
+.card{
+background:#1d3045;border:1px solid #34465b;
+border-radius:15px;padding:18px;margin-bottom:15px
+}
+.amount{font-size:36px;font-weight:bold;margin:12px 0}
+.green{color:#4ade80}
+.muted{color:#a4b3c5;font-size:13px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+button{
+border:0;border-radius:10px;padding:15px;
+font-size:15px;font-weight:bold;cursor:pointer
+}
+.primary{
+background:#f59e0b;color:#101c2b;
+width:100%;margin:10px 0
+}
+.tile{
+background:#1d3045;color:white;
+border:1px solid #34465b;min-height:100px
+}
+.tile span{display:block;font-size:28px;margin-bottom:10px}
+label{display:block;color:#a4b3c5;margin:14px 0 7px}
+input,select,textarea{
+width:100%;padding:13px;background:#101c2b;
+border:1px solid #40546b;border-radius:9px;
+color:white;font-size:16px;color-scheme:dark
+}
+textarea{min-height:80px}
+.page{display:none}
+.active{display:block}
+nav{
+position:fixed;bottom:0;left:0;right:0;
+background:#0a1420;display:flex;
+justify-content:space-around;padding:8px 0;
+border-top:1px solid #34465b
+}
+nav button{
+background:transparent;color:#f59e0b;
+font-size:11px;padding:8px
+}
+nav span{display:block;font-size:23px;margin-bottom:4px}
+.record{padding:14px 0;border-bottom:1px solid #34465b}
+.small{
+background:#30455e;color:white;
+padding:9px;margin-top:8px;font-size:12px
+}
+.delete{background:#652d39;color:white}
+.row{display:flex;justify-content:space-between;gap:10px}
+h2{font-size:21px}
+h3{margin-top:0}
+</style>
+</head>
+<body>
+
+<header>
+<h1>👷 CREWLEDGER</h1>
+<div class="tag">BUILT FOR THE FIELD</div>
+</header>
+
+<main>
+
+<section id="home" class="page active">
+<div class="card">
+<div class="muted">THIS WEEK'S PRODUCTION</div>
+<div class="amount green" id="weekTotal">$0.00</div>
+<div class="muted" id="weekCount">0 jobs recorded</div>
+<hr style="border:0;border-top:1px solid #40546b">
+<div class="grid">
+<div>
+<div class="muted">Today</div>
+<h2 id="todayTotal">$0.00</h2>
+</div>
+<div>
+<div class="muted">Year to date</div>
+<h2 id="yearTotal">$0.00</h2>
+</div>
+</div>
+</div>
+
+<button class="primary" onclick="newJob()">
+＋ ADD PRODUCTION
+</button>
+
+<div class="grid">
+<button class="tile" onclick="show('rates')">
+<span>📒</span>Rate Book
+</button>
+<button class="tile" onclick="show('jobs')">
+<span>📋</span>Job History
+</button>
+<button class="tile" onclick="show('reports')">
+<span>📊</span>Weekly Report
+</button>
+<button class="tile" onclick="alert('Coming in the receipt update')">
+<span>📷</span>Receipts
+</button>
+<button class="tile" onclick="alert('Coming in a future update')">
+<span>🚘</span>Mileage
+</button>
+<button class="tile" onclick="show('settings')">
+<span>⚙️</span>Settings
+</button>
+</div>
+
+<br>
+<div class="card">
+<h3>Recent Production</h3>
+<div id="recent"></div>
+</div>
+<p class="muted" style="text-align:center">
+🔒 Records stored on this device
+</p>
+</section>
+
+<section id="entry" class="page">
+<h2 id="entryTitle">Add Production</h2>
+<form id="jobForm" class="card">
+<label>Work date</label>
+<input type="date" id="jobDate" required>
+<label>Contracting company</label>
+<input id="company" required>
+<label>Work order / project number</label>
+<input id="workOrder">
+<label>Job location</label>
+<input id="location">
+<label>Select billing item</label>
+<select id="rateSelect" onchange="selectRate()"></select>
+<label>Description</label>
+<input id="description" required>
+<label>Quantity</label>
+<input id="quantity" type="number" min="0.0001"
+step="any" required oninput="calculate()">
+<label>Rate per unit ($)</label>
+<input id="rate" type="number" min="0"
+step="any" required oninput="calculate()">
+<label>Notes</label>
+<textarea id="notes"></textarea>
+<div class="amount green" id="jobTotal">$0.00</div>
+<button class="primary" type="submit">SAVE PRODUCTION</button>
+</form>
+</section>
+
+<section id="rates" class="page">
+<h2>Company Rate Book</h2>
+<form id="rateForm" class="card">
+<label>Company</label>
+<input id="rateCompany" required>
+<label>Billing code</label>
+<input id="rateCode">
+<label>Description</label>
+<input id="rateDescription" required>
+<label>Unit</label>
+<select id="unit">
+<option>Foot</option>
+<option>Each</option>
+<option>Hour</option>
+<option>Day</option>
+<option>Job</option>
+<option>Mile</option>
+<option>Splice</option>
+</select>
+<label>Rate ($)</label>
+<input id="rateAmount" type="number"
+min="0" step="any" required>
+<button class="primary">SAVE BILLING ITEM</button>
+</form>
+<div class="card">
+<h3>Saved Rates</h3>
+<div id="rateList"></div>
+</div>
+</section>
+
+<section id="jobs" class="page">
+<h2>Job History</h2>
+<button class="primary" onclick="newJob()">＋ ADD JOB</button>
+<div class="card">
+<input id="search" placeholder="Search jobs..."
+oninput="render()">
+<div id="jobList"></div>
+</div>
+</section>
+
+<section id="reports" class="page">
+<h2>Weekly Production</h2>
+<div class="card">
+<div class="row">
+<button class="small" onclick="moveWeek(-1)">◀</button>
+<p id="weekLabel"></p>
+<button class="small" onclick="moveWeek(1)">▶</button>
+</div>
+<div class="amount green" id="reportTotal">$0.00</div>
+<div id="reportList"></div>
+</div>
+<button class="primary" onclick="exportCSV()">
+EXPORT WEEKLY CSV
+</button>
+</section>
+
+<section id="settings" class="page">
+<h2>Settings</h2>
+<div class="card">
+<h3>Business Information</h3>
+<label>Business name</label>
+<input id="businessName">
+<label>Crew leader</label>
+<input id="ownerName">
+<button class="primary" onclick="saveSettings()">
+SAVE SETTINGS
+</button>
+</div>
+<div class="card">
+<h3>Backup & Restore</h3>
+<p class="muted">
+Download regular backups to protect your records.
+</p>
+<button class="primary" onclick="backup()">
+DOWNLOAD BACKUP
+</button>
+<button class="primary"
+onclick="document.getElementById('restoreFile').click()">
+RESTORE BACKUP
+</button>
+<input type="file" id="restoreFile"
+accept=".json" hidden onchange="restore(event)">
+</div>
+<div class="card">
+<h3>About CrewLedger</h3>
+<p class="muted">Version 0.1.0</p>
+<p>Telecom Production & Expenses</p>
+<p class="muted">No accounts. No payment processing.</p>
+</div>
+</section>
+
+</main>
+
+<nav>
+<button onclick="show('home')"><span>🏠</span>Home</button>
+<button onclick="newJob()"><span>➕</span>Add Job</button>
+<button onclick="show('jobs')"><span>📋</span>Jobs</button>
+<button onclick="show('reports')"><span>📊</span>Reports</button>
+<button onclick="show('settings')"><span>⚙️</span>Settings</button>
+</nav>
+
+<script>
+const $=id=>document.getElementById(id);
+const KEY="crewledger_v1";
+let db={jobs:[],rates:[],settings:{}};
+let blocked=false;
+try{
+const saved=localStorage.getItem(KEY);
+if(saved){
+const data=JSON.parse(saved);
+if(!valid(data))throw Error("Invalid data");
+db=data;
+}
+}catch(e){
+blocked=true;
+alert("Unable to load records. Restore a valid backup.");
+}
+
+let editing=null;
+let offset=0;
+
+function valid(d){
+return d&&Array.isArray(d.jobs)&&Array.isArray(d.rates)
+&&d.settings&&typeof d.settings==="object"
+&&d.jobs.every(j=>j&&typeof j.id==="string"
+&&typeof j.date==="string"&&Number.isFinite(j.total)
+&&Number.isFinite(j.qty)&&Number.isFinite(j.rate))
+&&d.rates.every(r=>r&&typeof r.id==="string"
+&&Number.isFinite(r.rate));
+}
+
+function save(next){
+if(blocked){alert("Restore a backup first.");return false}
+try{
+localStorage.setItem(KEY,JSON.stringify(next));
+db=next;
+return true;
+}catch(e){alert("Unable to save records.");return false}
+}
+
+function id(){
+return Date.now().toString(36)+Math.random().toString(36).slice(2);
+}
+
+function money(n){
+return Number(n||0).toLocaleString("en-US",
+{style:"currency",currency:"USD"});
+}
+
+function esc(s){
+return String(s??"").replace(/[&<>"']/g,c=>
+({"&":"&amp;","<":"&lt;",">":"&gt;",
+'"':"&quot;","'":"&#39;"})[c]);
+}
+
+function date(d=new Date()){
+return d.getFullYear()+"-"+
+String(d.getMonth()+1).padStart(2,"0")+"-"+
+String(d.getDate()).padStart(2,"0");
+}
+
+function week(o=0){
+let a=new Date();
+a.setHours(12,0,0,0);
+a.setDate(a.getDate()-((a.getDay()+6)%7)+o*7);
+let b=new Date(a);
+b.setDate(b.getDate()+6);
+return [date(a),date(b)];
+}
+
+function weekly(o=0){
+const [a,b]=week(o);
+return db.jobs.filter(j=>j.date>=a&&j.date<=b);
+}
+
+function total(jobs){
+return jobs.reduce((s,j)=>s+Math.round(j.total*100),0)/100;
+}
+
+function show(page){
+document.querySelectorAll(".page").forEach(p=>
+p.classList.remove("active"));
+$(page).classList.add("active");
+render();
+window.scrollTo(0,0);
+}
+
+function fillRates(){
+$("rateSelect").innerHTML=
+'<option value="">Manual entry</option>'+
+db.rates.map(r=>`<option value="${esc(r.id)}">
+${esc(r.company)} - ${esc(r.code)} ${esc(r.description)}
+(${money(r.rate)})</option>`).join("");
+}
+
+function newJob(){
+editing=null;
+$("jobForm").reset();
+$("jobDate").value=date();
+$("entryTitle").textContent="Add Production";
+fillRates();
+calculate();
+show("entry");
+}
+
+function selectRate(){
+const r=db.rates.find(x=>x.id===$("rateSelect").value);
+if(!r)return;
+$("company").value=r.company;
+$("description").value=r.description;
+$("rate").value=r.rate;
+calculate();
+}
+
+function calculate(){
+$("jobTotal").textContent=money(
+Number($("quantity").value)*Number($("rate").value));
+}
+
+$("jobForm").onsubmit=e=>{
+e.preventDefault();
+const qty=Number($("quantity").value);
+const rate=Number($("rate").value);
+const amount=Math.round(qty*rate*100)/100;
+if(!Number.isFinite(amount))return alert("Invalid amount");
+const j={
+id:editing||id(),
+date:$("jobDate").value,
+company:$("company").value.trim(),
+order:$("workOrder").value,
+location:$("location").value,
+description:$("description").value,
+qty,rate,total:amount,
+notes:$("notes").value
+};
+if(!j.company||!j.description)return alert("Complete required fields");
+const jobs=db.jobs.filter(x=>x.id!==j.id);
+jobs.push(j);
+if(save({...db,jobs})){
+editing=null;
+show("home");
+}
+};
+
+$("rateForm").onsubmit=e=>{
+e.preventDefault();
+const r={
+id:id(),
+company:$("rateCompany").value.trim(),
+code:$("rateCode").value,
+description:$("rateDescription").value.trim(),
+unit:$("unit").value,
+rate:Number($("rateAmount").value)
+};
+if(!r.company||!r.description)return alert("Complete required fields");
+if(save({...db,rates:[...db.rates,r]})){
+e.target.reset();
+render();
+}
+};
+
+function editJob(i){
+const j=db.jobs.find(x=>x.id===i);
+if(!j)return;
+newJob();
+editing=i;
+$("entryTitle").textContent="Edit Production";
+$("jobDate").value=j.date;
+$("company").value=j.company;
+$("workOrder").value=j.order;
+$("location").value=j.location;
+$("description").value=j.description;
+$("quantity").value=j.qty;
+$("rate").value=j.rate;
+$("notes").value=j.notes;
+calculate();
+}
+
+function removeJob(i){
+if(confirm("Delete this production record?")){
+save({...db,jobs:db.jobs.filter(j=>j.id!==i)});
+render();
+}
+}
+
+function removeRate(i){
+if(confirm("Delete this billing item?")){
+save({...db,rates:db.rates.filter(r=>r.id!==i)});
+render();
+}
+}
+
+function record(j,actions=false){
+return `<div class="record">
+<div class="row">
+<strong>${esc(j.description)}</strong>
+<strong class="green">${money(j.total)}</strong>
+</div>
+<p class="muted">${esc(j.company)} | ${esc(j.date)}</p>
+<p class="muted">${esc(j.order)} ${esc(j.location)}</p>
+<div>${j.qty} × ${money(j.rate)}</div>
+${actions?`<button class="small" data-edit="${esc(j.id)}">Edit</button>
+<button class="small delete" data-delete="${esc(j.id)}">Delete</button>`:""}
+</div>`;
+}
+
+document.addEventListener("click",e=>{
+if(e.target.dataset.edit)editJob(e.target.dataset.edit);
+if(e.target.dataset.delete)removeJob(e.target.dataset.delete);
+if(e.target.dataset.rate)removeRate(e.target.dataset.rate);
+});
+
+function render(){
+const jobs=[...db.jobs].sort((a,b)=>b.date.localeCompare(a.date));
+const w=weekly();
+$("weekTotal").textContent=money(total(w));
+$("weekCount").textContent=w.length+" production records";
+$("todayTotal").textContent=money(total(jobs.filter(j=>j.date===date())));
+$("yearTotal").textContent=money(total(jobs.filter(j=>
+j.date.startsWith(String(new Date().getFullYear()))&&j.date<=date())));
+$("recent").innerHTML=jobs.slice(0,5).map(j=>record(j)).join("")
+||'<p class="muted">No production recorded yet.</p>';
+
+const q=$("search").value.toLowerCase();
+$("jobList").innerHTML=jobs.filter(j=>
+[j.company,j.order,j.location,j.description].join(" ")
+.toLowerCase().includes(q)).map(j=>record(j,true)).join("")
+||'<p class="muted">No matching jobs.</p>';
+
+$("rateList").innerHTML=db.rates.map(r=>`
+<div class="record">
+<strong>${esc(r.description)}</strong>
+<p class="muted">${esc(r.company)} | ${esc(r.code)}</p>
+<div class="green">${money(r.rate)} / ${esc(r.unit)}</div>
+<button class="small delete" data-rate="${esc(r.id)}">Delete</button>
+</div>`).join("")||'<p class="muted">No rates saved.</p>';
+
+const [a,b]=week(offset);
+$("weekLabel").textContent=a+" to "+b;
+$("reportTotal").textContent=money(total(weekly(offset)));
+$("reportList").innerHTML=weekly(offset).map(j=>record(j)).join("")
+||'<p class="muted">No production this week.</p>';
+}
+
+function moveWeek(n){offset+=n;render()}
+
+function saveSettings(){
+if(save({...db,settings:{
+businessName:$("businessName").value,
+ownerName:$("ownerName").value
+}}))alert("Settings saved");
+}
+
+function download(name,text,type){
+const url=URL.createObjectURL(new Blob([text],{type}));
+const a=document.createElement("a");
+a.href=url;a.download=name;
+document.body.appendChild(a);a.click();a.remove();
+setTimeout(()=>URL.revokeObjectURL(url),1000);
+}
+
+function csv(v){
+let s=String(v??"");
+if(/^[\s]*[=+\-@]/.test(s))s="'"+s;
+return '"'+s.replace(/"/g,'""')+'"';
+}
+
+function exportCSV(){
+const rows=[["Date","Company","Work Order","Location",
+"Description","Quantity","Rate","Total","Notes"]];
+weekly(offset).forEach(j=>rows.push([
+j.date,j.company,j.order,j.location,j.description,
+j.qty,j.rate,j.total,j.notes]));
+download("crewledger-week-"+week(offset)[0]+".csv",
+rows.map(r=>r.map(csv).join(",")).join("\r\n"),
+"text/csv");
+}
+
+function backup(){
+download("crewledger-backup-"+date()+".json",
+JSON.stringify(db,null,2),"application/json");
+}
+
+async function restore(e){
+try{
+const file=e.target.files[0];
+if(!file)return;
+const data=JSON.parse(await file.text());
+if(!valid(data))throw Error("Invalid backup");
+if(!confirm("Replace current records with this backup?"))return;
+const old=blocked;
+blocked=false;
+if(save(data)){
+loadSettings();render();alert("Backup restored");
+}else blocked=old;
+}catch(err){alert("Invalid or unreadable backup")}
+finally{e.target.value=""}
+}
+
+function loadSettings(){
+$("businessName").value=db.settings.businessName||"";
+$("ownerName").value=db.settings.ownerName||"";
+}
+
+loadSettings();
+render();
+</script>
+</body>
+</html>
