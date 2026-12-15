@@ -1168,6 +1168,722 @@ p.textContent = "Version 1.1.0";
 
 });
 
+const securePanel = document.createElement("div");
+
+securePanel.className = "card";
+
+securePanel.innerHTML = `
+
+<h3>Encrypted Business Backup</h3>
+
+<p class="muted">
+Protect your backup using password-based
+AES-256 encryption.
+</p>
+
+<label>Backup Passphrase</label>
+
+<input id="securePass"
+type="password"
+autocomplete="new-password"
+maxlength="256">
+
+<label>Confirm Passphrase (new backup only)</label>
+
+<input id="secureConfirm"
+type="password"
+autocomplete="new-password"
+maxlength="256">
+
+<p class="muted">
+Choose a strong passphrase of at least
+16 characters. Store it somewhere safe.
+Lost passphrases cannot be recovered.
+</p>
+
+<button class="primary" type="button"
+id="secureDownload">
+
+DOWNLOAD ENCRYPTED BACKUP
+
+</button>
+
+<hr>
+
+<h3>Verify or Restore Backup</h3>
+
+<label>Select encrypted backup</label>
+
+<input id="secureFile" type="file"
+accept=".clbackup,application/octet-stream">
+
+<button class="secondary" type="button"
+id="secureVerify"
+style="width:100%;margin-top:12px">
+
+VERIFY ENCRYPTED BACKUP
+
+</button>
+
+<button class="primary" type="button"
+id="secureRestore">
+
+RESTORE ENCRYPTED BACKUP
+
+</button>
+
+<p id="secureStatus"
+style="white-space:pre-wrap"
+class="muted"></p>
+
+<p class="muted">
+Encrypted backups protect exported records.
+Live application storage is not yet encrypted.
+</p>
+
+`;
+
+settings.appendChild(securePanel);
+
+const SECURE_MAGIC = new TextEncoder()
+.encode("CLBK0001");
+
+const SECURE_LIMIT = 32 * 1024 * 1024;
+
+function secureMessage(value,error=false){
+
+el("secureStatus").textContent = value;
+
+el("secureStatus").style.color =
+error ? "#fb923c" : "#4ade80";
+
+}
+
+async function secureKey(password,salt){
+
+const material = await crypto.subtle.importKey(
+
+"raw",
+
+new TextEncoder().encode(password),
+
+"PBKDF2",
+
+false,
+
+["deriveKey"]
+
+);
+
+return crypto.subtle.deriveKey(
+
+{
+
+name:"PBKDF2",
+
+salt,
+
+iterations:600000,
+
+hash:"SHA-256"
+
+},
+
+material,
+
+{
+
+name:"AES-GCM",
+
+length:256
+
+},
+
+false,
+
+["encrypt","decrypt"]
+
+);
+
+}
+
+async function secureEncrypt(data,password){
+
+const plain = new TextEncoder()
+.encode(JSON.stringify(data));
+
+try{
+
+if(plain.length > SECURE_LIMIT){
+
+throw Error(
+"Backup exceeds the 32 MB encrypted backup limit."
+);
+
+}
+
+const header = new Uint8Array(36);
+
+header.set(SECURE_MAGIC,0);
+
+header.set(
+
+crypto.getRandomValues(
+new Uint8Array(16)
+),8
+
+);
+
+header.set(
+
+crypto.getRandomValues(
+new Uint8Array(12)
+),24
+
+);
+
+const key = await secureKey(
+
+password,
+
+header.slice(8,24)
+
+);
+
+const cipher = await crypto.subtle.encrypt(
+
+{
+
+name:"AES-GCM",
+
+iv:header.slice(24,36),
+
+additionalData:header,
+
+tagLength:128
+
+},
+
+key,
+
+plain
+
+);
+
+return new Blob(
+
+[header,cipher],
+
+{type:"application/octet-stream"}
+
+);
+
+}finally{
+
+plain.fill(0);
+
+}
+
+}
+
+async function secureDecrypt(file,password){
+
+if(!file ||
+file.size < 52 ||
+file.size > SECURE_LIMIT+52){
+
+throw Error(
+"Invalid encrypted backup size."
+);
+
+}
+
+const bytes = new Uint8Array(
+await file.arrayBuffer()
+);
+
+const header = bytes.slice(0,36);
+
+if(!SECURE_MAGIC.every(
+(b,i)=>header[i]===b
+)){
+
+throw Error(
+"Unsupported encrypted backup format."
+);
+
+}
+
+const key = await secureKey(
+
+password,
+
+header.slice(8,24)
+
+);
+
+let plain;
+
+try{
+
+plain = new Uint8Array(
+
+await crypto.subtle.decrypt(
+
+{
+
+name:"AES-GCM",
+
+iv:header.slice(24,36),
+
+additionalData:header,
+
+tagLength:128
+
+},
+
+key,
+
+bytes.subarray(36)
+
+)
+
+);
+
+}catch(error){
+
+throw Error(
+"Incorrect passphrase or damaged backup."
+);
+
+}
+
+try{
+
+return validateBackup(
+
+JSON.parse(
+
+new TextDecoder(
+"utf-8",{fatal:true}
+).decode(plain)
+
+)
+
+);
+
+}finally{
+
+plain.fill(0);
+
+}
+
+}
+
+function secureDownloadFile(blob,prefix){
+
+const filename =
+
+"crewledger-"+prefix+"-"+
+
+date()+"-"+Date.now()+".clbackup";
+
+const url = URL.createObjectURL(blob);
+
+const link = document.createElement("a");
+
+link.href = url;
+
+link.download = filename;
+
+document.body.appendChild(link);
+
+link.click();
+
+link.remove();
+
+setTimeout(
+()=>URL.revokeObjectURL(url),
+60000
+);
+
+return filename;
+
+}
+
+function secureSummary(data){
+
+const businessName =
+data.business.settings.businessName ||
+"Unnamed Business";
+
+return businessName+"\n\n"+
+
+counts(data.business,data.expenses)
+
+.map(([name,value])=>
+
+name+": "+value
+
+).join("\n");
+
+}
+
+async function secureAction(action){
+
+if(busy)return;
+
+if(!window.isSecureContext ||
+!window.crypto ||
+!crypto.subtle){
+
+secureMessage(
+"Secure encryption is unavailable.",
+true
+);
+
+return;
+
+}
+
+setBusy(true);
+
+[
+"secureDownload",
+"secureVerify",
+"secureRestore"
+].forEach(id=>{
+
+el(id).disabled = true;
+
+});
+
+try{
+
+await action();
+
+}catch(error){
+
+secureMessage(
+
+error.message ||
+"Secure backup operation failed.",
+
+true
+
+);
+
+}finally{
+
+el("securePass").value = "";
+
+el("secureConfirm").value = "";
+
+[
+"secureDownload",
+"secureVerify",
+"secureRestore"
+].forEach(id=>{
+
+el(id).disabled = false;
+
+});
+
+setBusy(false);
+
+}
+
+}
+
+function getSecurePassword(){
+
+const password = el("securePass").value;
+
+if(!password){
+
+throw Error("Enter your backup passphrase.");
+
+}
+
+return password;
+
+}
+
+el("secureDownload").onclick = ()=>{
+
+secureAction(async()=>{
+
+if(blocked){
+
+throw Error(
+"Existing business records could not be loaded."
+);
+
+}
+
+const password = getSecurePassword();
+
+if(password.length < 16){
+
+throw Error(
+"Use a passphrase of at least 16 characters."
+);
+
+}
+
+if(password !== el("secureConfirm").value){
+
+throw Error(
+"Passphrases do not match."
+);
+
+}
+
+secureMessage(
+"Preparing encrypted backup..."
+);
+
+const snapshot = await makeBackup();
+
+const encrypted = await secureEncrypt(
+
+snapshot,password
+
+);
+
+const filename = secureDownloadFile(
+
+encrypted,"encrypted-backup"
+
+);
+
+secureMessage(
+
+"Encrypted backup prepared:\n"+
+
+filename+
+
+"\n\nVerify the downloaded file using "+
+"Verify Encrypted Backup."
+
+);
+
+});
+
+};
+
+el("secureVerify").onclick = ()=>{
+
+secureAction(async()=>{
+
+const password = getSecurePassword();
+
+const file = el("secureFile").files[0];
+
+if(!file){
+
+throw Error(
+"Select an encrypted backup file."
+);
+
+}
+
+secureMessage(
+"Verifying encrypted backup..."
+);
+
+const data = await secureDecrypt(
+
+file,password
+
+);
+
+secureMessage(
+
+"Backup successfully decrypted and "+
+"passed record validation.\n\n"+
+
+secureSummary(data)+
+
+"\n\nNo existing records were changed."
+
+);
+
+});
+
+};
+
+el("secureRestore").onclick = ()=>{
+
+secureAction(async()=>{
+
+if(blocked){
+
+throw Error(
+"Current records require recovery before restoration."
+);
+
+}
+
+const password = getSecurePassword();
+
+const file = el("secureFile").files[0];
+
+if(!file){
+
+throw Error(
+"Select an encrypted backup file."
+);
+
+}
+
+secureMessage(
+"Decrypting and validating backup..."
+);
+
+const restored = await secureDecrypt(
+
+file,password
+
+);
+
+if(!confirm(
+
+"Restore the following business records?\n\n"+
+
+secureSummary(restored)+
+
+"\n\nThis will replace current records."
+
+)){
+
+secureMessage("Restoration canceled.");
+
+return;
+
+}
+
+const original = await makeBackup();
+
+secureMessage(
+"Preparing encrypted emergency backup..."
+);
+
+const emergency = await secureEncrypt(
+
+original,password
+
+);
+
+const filename = secureDownloadFile(
+
+emergency,"encrypted-before-restore"
+
+);
+
+if(!confirm(
+
+"Emergency backup prepared:\n\n"+
+
+filename+
+
+"\n\nVerify that it downloaded successfully. "+
+"It uses the passphrase you just entered.\n\n"+
+"Continue with restoration?"
+
+)){
+
+secureMessage("Restoration canceled.");
+
+return;
+
+}
+
+let businessChanged = false;
+
+try{
+
+secureMessage(
+"Restoring encrypted business records..."
+);
+
+if(!save(clone(restored.business))){
+
+throw Error(
+"Unable to save restored business records."
+);
+
+}
+
+businessChanged = true;
+
+await replaceExpenses(
+clone(restored.expenses)
+);
+
+}catch(error){
+
+if(businessChanged){
+
+let recovered = false;
+
+try{
+
+recovered = save(
+clone(original.business)
+);
+
+}catch(ignore){}
+
+if(!recovered){
+
+throw Error(
+
+"Automatic recovery failed. "+
+"Keep your encrypted emergency backup "+
+"and stop entering new records."
+
+);
+
+}
+
+}
+
+throw Error(
+
+"Restoration failed. "+
+"Previous records were retained or recovered."
+
+);
+
+}
+
+secureMessage(
+"Encrypted backup restored successfully."
+);
+
+alert(
+"Restoration completed successfully."
+);
+
+window.location.reload();
+
+});
+
+};
+
+document.querySelectorAll("#settings p")
+
+.forEach(p=>{
+
+if(p.textContent.trim()==="Version 1.1.0"){
+
+p.textContent="Version 1.3.0";
+
+}
+
+});
+
 refreshStatus();
 
 })();
