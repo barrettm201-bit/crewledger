@@ -18,7 +18,8 @@ const CORE_FILES = [
   "./mileage.js",
   "./equipment.js",
   "./tax.js",
-  "./pwa.js"
+  "./pwa.js",
+  "./backup.js"
 
 ];
 
