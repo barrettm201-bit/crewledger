@@ -2,160 +2,279 @@
 
 const CACHE_PREFIX = "crewledger-app-";
 
-const CACHE_NAME = CACHE_PREFIX + "1.1.0";
+const CACHE_NAME = CACHE_PREFIX + "1.2.0";
+
+const OCR_CACHE = "crewledger-ocr-5.1.1";
 
 const CORE_FILES = [
 
-  "./",
-  "./index.html",
-  "./manifest.json",
-  "./icon.svg",
-  "./icon-maskable.svg",
-  "./invoices.js",
-  "./expenses.js",
-  "./scanner.js",
-  "./labor.js",
-  "./mileage.js",
-  "./equipment.js",
-  "./tax.js",
-  "./pwa.js",
-  "./backup.js"
+"./",
+"./index.html",
+"./manifest.json",
+"./icon.svg",
+"./icon-maskable.svg",
+"./invoices.js",
+"./expenses.js",
+"./scanner.js",
+"./labor.js",
+"./mileage.js",
+"./equipment.js",
+"./tax.js",
+"./pwa.js",
+"./backup.js",
+"./offline-ocr.js"
 
 ];
 
-self.addEventListener("install", event => {
+function isOCRResource(url){
 
-  event.waitUntil(
+if(url.protocol !== "https:"){
 
-    caches.open(CACHE_NAME).then(cache => {
+return false;
 
-      return cache.addAll(
+}
 
-        CORE_FILES.map(path =>
+if(url.hostname === "cdn.jsdelivr.net"){
 
-          new Request(path, {
-            cache: "reload"
-          })
+return (
 
-        )
+url.pathname.startsWith(
+"/npm/tesseract.js@5.1.1/"
+) ||
 
-      );
+url.pathname.startsWith(
+"/npm/tesseract.js-core@5.1.1/"
+)
 
-    })
+);
 
-  );
+}
+
+if(
+url.hostname === "tessdata.projectnaptha.com"
+){
+
+return url.pathname ===
+"/4.0.0/eng.traineddata.gz";
+
+}
+
+return false;
+
+}
+
+self.addEventListener("install",event=>{
+
+event.waitUntil(
+
+caches.open(CACHE_NAME).then(cache=>{
+
+return cache.addAll(
+
+CORE_FILES.map(path=>
+
+new Request(path,{
+
+cache:"reload"
+
+})
+
+)
+
+);
+
+})
+
+);
 
 });
 
-self.addEventListener("activate", event => {
+self.addEventListener("activate",event=>{
 
-  event.waitUntil(
+event.waitUntil(
 
-    caches.keys().then(keys => {
+caches.keys().then(keys=>{
 
-      return Promise.all(
+return Promise.all(
 
-        keys.filter(key =>
+keys.filter(key=>
 
-          key.startsWith(CACHE_PREFIX) &&
-          key !== CACHE_NAME
+key.startsWith(CACHE_PREFIX) &&
 
-        ).map(key => caches.delete(key))
+key !== CACHE_NAME
 
-      );
+).map(key=>caches.delete(key))
 
-    }).then(() => self.clients.claim())
+);
 
-  );
+}).then(()=>self.clients.claim())
 
-});
-
-self.addEventListener("message", event => {
-
-  if(event.data &&
-     event.data.type === "SKIP_WAITING"){
-
-    self.skipWaiting();
-
-  }
+);
 
 });
 
-self.addEventListener("fetch", event => {
+self.addEventListener("message",event=>{
 
-  const request = event.request;
+if(event.data &&
+event.data.type === "SKIP_WAITING"){
 
-  if(request.method !== "GET") return;
+self.skipWaiting();
 
-  const url = new URL(request.url);
+}
 
-  if(url.origin !== self.location.origin) return;
+});
 
-  const scope = self.registration.scope;
+async function getOCRResource(request){
 
-  if(!url.href.startsWith(scope)) return;
+const cache = await caches.open(
+OCR_CACHE
+);
 
-  if(request.mode === "navigate"){
+const cached = await cache.match(
+request
+);
 
-    event.respondWith(
+if(cached){
 
-      caches.open(CACHE_NAME).then(async cache => {
+return cached;
 
-        const cached = await cache.match("./index.html");
+}
 
-        if(cached) return cached;
+const response = await fetch(request);
 
-        try{
+if(response.ok ||
+response.type === "opaque"){
 
-          return await fetch(request);
+try{
 
-        }catch(error){
+await cache.put(
+request,response.clone()
+);
 
-          return new Response(
+}catch(error){
 
-            "CrewLedger is not ready for offline use. Connect to the internet and reopen the application.",
+console.warn(
+"Unable to cache OCR resource",error
+);
 
-            {
-              status:503,
-              headers:{
-                "Content-Type":"text/plain"
-              }
-            }
+}
 
-          );
+}
 
-        }
+return response;
 
-      })
+}
 
-    );
+self.addEventListener("fetch",event=>{
 
-    return;
+const request = event.request;
 
-  }
+if(request.method !== "GET") return;
 
-  const allowed = CORE_FILES.some(path =>
+const url = new URL(request.url);
 
-    new URL(path,scope).pathname === url.pathname
+if(isOCRResource(url)){
 
-  );
+event.respondWith(
+getOCRResource(request)
+);
 
-  if(!allowed) return;
+return;
 
-  event.respondWith(
+}
 
-    caches.open(CACHE_NAME).then(async cache => {
+if(url.origin !== self.location.origin){
 
-      const cached = await cache.match(request,{
-        ignoreSearch:true
-      });
+return;
 
-      if(cached) return cached;
+}
 
-      return fetch(request);
+const scope = self.registration.scope;
 
-    })
+if(!url.href.startsWith(scope)){
 
-  );
+return;
+
+}
+
+if(request.mode === "navigate"){
+
+event.respondWith(
+
+caches.open(CACHE_NAME)
+
+.then(async cache=>{
+
+const cached = await cache.match(
+"./index.html"
+);
+
+if(cached) return cached;
+
+try{
+
+return await fetch(request);
+
+}catch(error){
+
+return new Response(
+
+"CrewLedger is not ready for offline use. "+
+"Connect to the internet and reopen the app.",
+
+{
+
+status:503,
+
+headers:{
+
+"Content-Type":"text/plain"
+
+}
+
+}
+
+);
+
+}
+
+})
+
+);
+
+return;
+
+}
+
+const allowed = CORE_FILES.some(path=>
+
+new URL(path,scope).pathname ===
+url.pathname
+
+);
+
+if(!allowed) return;
+
+event.respondWith(
+
+caches.open(CACHE_NAME)
+
+.then(async cache=>{
+
+const cached = await cache.match(
+
+request,
+
+{ignoreSearch:true}
+
+);
+
+if(cached) return cached;
+
+return fetch(request);
+
+})
+
+);
 
 });
