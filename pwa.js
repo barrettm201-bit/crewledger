@@ -260,7 +260,7 @@ async function verifyOffline(){
 try{
 
   const cache = await caches.open(
-"crewledger-app-1.2.1"
+"crewledger-app-1.3.0"
 );
 
 const files = [
