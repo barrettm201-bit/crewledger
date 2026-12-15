@@ -2,7 +2,7 @@
 
 const CACHE_PREFIX = "crewledger-app-";
 
-const CACHE_NAME = CACHE_PREFIX + "1.2.0";
+const CACHE_NAME = CACHE_PREFIX + "1.2.1";
 
 const OCR_CACHE = "crewledger-ocr-5.1.1";
 
