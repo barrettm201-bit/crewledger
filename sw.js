@@ -2,7 +2,7 @@
 
 const CACHE_PREFIX = "crewledger-app-";
 
-const CACHE_NAME = CACHE_PREFIX + "1.0.0";
+const CACHE_NAME = CACHE_PREFIX + "1.1.0";
 
 const CORE_FILES = [
 
