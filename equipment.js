@@ -415,9 +415,9 @@ return Math.round(n*10)/10;
 
 }
 
-function persist(key,value){
+async function persist(key,value){
 
-if(!save({...db,[key]:value})){
+if(!await save({...db,[key]:value})){
 
 alert("Unable to save equipment records.");
 
@@ -515,7 +515,7 @@ el("eqFormTitle").textContent="Add Equipment";
 
 el("eqClear").onclick=resetEquipment;
 
-el("eqForm").onsubmit=e=>{
+el("eqForm").onsubmit=async e=>{
 
 e.preventDefault();
 
@@ -559,7 +559,7 @@ r=>r.id!==record.id
 
 next.push(record);
 
-if(!persist("equipment",next))return;
+if(!await persist("equipment",next))return;
 
 resetEquipment();
 
@@ -845,7 +845,7 @@ estimateHours();
 
 el("eqHoursClear").onclick=resetHours;
 
-el("eqHoursForm").onsubmit=e=>{
+el("eqHoursForm").onsubmit=async e=>{
 
 e.preventDefault();
 
@@ -931,7 +931,7 @@ return;
 
 }
 
-if(!persist("equipmentHours",[
+if(!await persist("equipmentHours",[
 ...others,record
 ]))return;
 
@@ -1010,7 +1010,7 @@ estimateService();
 
 el("eqServiceClear").onclick=resetService;
 
-el("eqServiceForm").onsubmit=e=>{
+el("eqServiceForm").onsubmit=async e=>{
 
 e.preventDefault();
 
@@ -1074,7 +1074,7 @@ r=>r.id!==record.id
 
 next.push(record);
 
-if(!persist("equipmentServices",next))return;
+if(!await persist("equipmentServices",next))return;
 
 resetService();
 
@@ -1331,13 +1331,13 @@ el("eqServiceList")
 .querySelectorAll("[data-delete-service]")
 .forEach(b=>{
 
-b.onclick=()=>{
+b.onclick=async()=>{
 
 if(!confirm("Delete this equipment record?"))return;
 
 const id=b.dataset.deleteService;
 
-if(!persist("equipmentServices",
+if(!await persist("equipmentServices",
 services().filter(r=>r.id!==id)))return;
 
 if(editingService===id)resetService();
@@ -1352,13 +1352,13 @@ el("eqHoursList")
 .querySelectorAll("[data-delete-hours]")
 .forEach(b=>{
 
-b.onclick=()=>{
+b.onclick=async()=>{
 
 if(!confirm("Delete this operating hours record?"))return;
 
 const id=b.dataset.deleteHours;
 
-if(!persist("equipmentHours",
+if(!await persist("equipmentHours",
 hours().filter(r=>r.id!==id)))return;
 
 if(editingHours===id)resetHours();
@@ -1554,6 +1554,12 @@ document.getElementById("home")
 }
 
 }
+
+window.addEventListener("crewledger:locked",()=>{
+ editingEquipment=null;editingService=null;editingHours=null;
+ try{el("eqForm").reset();el("eqHoursForm").reset();el("eqServiceForm").reset();renderEquipment();}
+ catch(error){}
+});
 
 el("eqBack").onclick=()=>show("home");
 

@@ -358,9 +358,9 @@ return Number(db.settings.mileageRate||0);
 
 }
 
-function persist(key,value){
+async function persist(key,value){
 
-if(!save({...db,[key]:value})){
+if(!await save({...db,[key]:value})){
 
 alert("Unable to save mileage records.");
 
@@ -408,7 +408,7 @@ Number(vehicle.odometer||0),
 
 }
 
-el("mileSettings").onsubmit=e=>{
+el("mileSettings").onsubmit=async e=>{
 
 e.preventDefault();
 
@@ -422,7 +422,7 @@ return;
 
 }
 
-if(!save({
+if(!await save({
 
 ...db,
 
@@ -454,7 +454,7 @@ el("vehicleTitle").textContent="Add Vehicle";
 
 el("vehicleClear").onclick=resetVehicle;
 
-el("vehicleForm").onsubmit=e=>{
+el("vehicleForm").onsubmit=async e=>{
 
 e.preventDefault();
 
@@ -495,7 +495,7 @@ v=>v.id!==vehicle.id
 
 next.push(vehicle);
 
-if(!persist("vehicles",next))return;
+if(!await persist("vehicles",next))return;
 
 resetVehicle();
 
@@ -713,7 +713,7 @@ updateMethod();
 
 el("tripClear").onclick=resetTrip;
 
-el("tripForm").onsubmit=e=>{
+el("tripForm").onsubmit=async e=>{
 
 e.preventDefault();
 
@@ -839,7 +839,7 @@ return;
 
 }
 
-if(!persist("mileageTrips",[
+if(!await persist("mileageTrips",[
 ...others,record
 ]))return;
 
@@ -885,11 +885,11 @@ behavior:"smooth"
 
 }
 
-function deleteTrip(id){
+async function deleteTrip(id){
 
 if(!confirm("Delete this mileage record?"))return;
 
-if(!persist("mileageTrips",
+if(!await persist("mileageTrips",
 trips().filter(t=>t.id!==id)))return;
 
 if(editingTrip===id)resetTrip();
@@ -1230,6 +1230,11 @@ rows.map(r=>r.map(csv).join(",")).join("\n"),
 );
 
 };
+
+window.addEventListener("crewledger:locked",()=>{
+ editingVehicle=null;editingTrip=null;
+ try{el("vehicleForm").reset();el("tripForm").reset();renderMileage();}catch(error){}
+});
 
 el("mileBack").onclick=()=>show("home");
 

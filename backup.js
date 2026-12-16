@@ -199,195 +199,8 @@ el(id).disabled = value;
 
 }
 
-function openDatabase(){
-
-return new Promise((resolve,reject)=>{
-
-const request = indexedDB.open(
-DATABASE_NAME,1
-);
-
-request.onupgradeneeded = ()=>{
-
-const database = request.result;
-
-if(!database.objectStoreNames.contains(
-STORE_NAME
-)){
-
-database.createObjectStore(
-
-STORE_NAME,
-
-{keyPath:"id"}
-
-);
-
-}
-
-};
-
-request.onsuccess = ()=>resolve(
-request.result
-);
-
-request.onerror = ()=>reject(
-
-new Error("Unable to open receipt storage.")
-
-);
-
-request.onblocked = ()=>reject(
-
-new Error("Receipt storage is blocked.")
-
-);
-
-});
-
-}
-
-async function readExpenses(){
-
-const database = await openDatabase();
-
-return new Promise((resolve,reject)=>{
-
-try{
-
-const tx = database.transaction(
-
-STORE_NAME,"readonly"
-
-);
-
-const request = tx.objectStore(
-STORE_NAME
-).getAll();
-
-let records = [];
-
-request.onsuccess = ()=>{
-
-records = request.result || [];
-
-};
-
-tx.oncomplete = ()=>{
-
-database.close();
-
-resolve(records);
-
-};
-
-tx.onerror = ()=>{
-
-database.close();
-
-reject(new Error(
-"Unable to read expenses."
-));
-
-};
-
-tx.onabort = ()=>{
-
-database.close();
-
-reject(new Error(
-"Expense read canceled."
-));
-
-};
-
-}catch(error){
-
-database.close();
-
-reject(error);
-
-}
-
-});
-
-}
-
-async function replaceExpenses(records){
-
-const database = await openDatabase();
-
-return new Promise((resolve,reject)=>{
-
-let tx;
-
-try{
-
-tx = database.transaction(
-
-STORE_NAME,"readwrite"
-
-);
-
-const store = tx.objectStore(STORE_NAME);
-
-tx.oncomplete = ()=>{
-
-database.close();
-
-resolve();
-
-};
-
-tx.onerror = ()=>{
-
-database.close();
-
-reject(new Error(
-"Unable to restore expense records."
-));
-
-};
-
-tx.onabort = ()=>{
-
-database.close();
-
-reject(new Error(
-"Expense restoration canceled."
-));
-
-};
-
-store.clear();
-
-records.forEach(record=>{
-
-store.put(record);
-
-});
-
-}catch(error){
-
-if(tx){
-
-try{
-
-tx.abort();
-
-}catch(ignore){}
-
-}
-
-database.close();
-
-reject(error);
-
-}
-
-});
-
-}
+async function readExpenses(){return CrewLedgerSecureBridge.readExpenses();}
+async function replaceExpenses(records){return CrewLedgerSecureBridge.replaceExpenses(records);}
 
 function clone(value){
 
@@ -774,25 +587,12 @@ el("fullBackupCounts").textContent =
 }
 
 async function makeBackup(){
-
-const business = clone(db);
-
-const expenses = await readExpenses();
-
-return validateBackup({
-
-type:BACKUP_TYPE,
-
-version:BACKUP_VERSION,
-
-createdAt:new Date().toISOString(),
-
-business,
-
-expenses
-
-});
-
+ const snapshot=await CrewLedgerSecureBridge.exportAll();
+ return validateBackup({
+ type:BACKUP_TYPE,version:BACKUP_VERSION,
+ createdAt:new Date().toISOString(),
+ business:snapshot.business,expenses:snapshot.expenses
+ });
 }
 
 function downloadBackup(data,prefix){
@@ -1001,149 +801,22 @@ message("Preparing emergency recovery backup...");
 
 let original = null;
 
-let businessChanged = false;
-
-let expensesChanged = false;
-
 try{
-
-original = await makeBackup();
-
-const filename = downloadBackup(
-
-original,"before-restore"
-
-);
-
-const proceed = confirm(
-
-"Emergency backup prepared:\n\n"+
-
-filename+
-
-"\n\nVerify that this file has downloaded. "+
-"Press OK only when you are ready to restore."
-
-);
-
-if(!proceed){
-
-message("Restoration canceled.");
-
-return;
-
-}
-
-message("Restoring business records...");
-
-if(!save(clone(pendingBackup.business))){
-
-throw new Error(
-
-"Unable to save restored business records."
-
-);
-
-}
-
-businessChanged = true;
-
-message("Restoring receipt photographs...");
-
-await replaceExpenses(
-
-clone(pendingBackup.expenses)
-
-);
-
-expensesChanged = true;
-
-pendingBackup = null;
-
-el("fullBackupPreview").style.display = "none";
-
-message(
-
-"Restoration completed. Reopening CrewLedger..."
-
-);
-
-alert(
-
-"Complete backup restored successfully."
-
-);
-
-window.location.reload();
-
+ original=await makeBackup();
+ const filename=downloadBackup(original,"before-restore");
+ if(!confirm("Emergency backup prepared:\n\n"+filename+
+ "\n\nVerify that it downloaded before continuing.")){
+ message("Restoration canceled.");return;
+ }
+ await CrewLedgerSecureBridge.replaceAll(
+ clone(pendingBackup.business),clone(pendingBackup.expenses));
+ pendingBackup=null;
+ el("fullBackupPreview").style.display="none";
+ message("Complete backup restored. Reloading CrewLedger...");
+ alert("Complete backup restored successfully.");
+ window.location.reload();
 }catch(error){
-
-let rollbackOK = true;
-
-if(original && businessChanged){
-
-try{
-
-if(!save(clone(original.business))){
-
-rollbackOK = false;
-
-}
-
-}catch(rollbackError){
-
-rollbackOK = false;
-
-}
-
-}
-
-if(original && expensesChanged){
-
-try{
-
-await replaceExpenses(
-
-clone(original.expenses)
-
-);
-
-}catch(rollbackError){
-
-rollbackOK = false;
-
-}
-
-}
-
-if(rollbackOK){
-
-message(
-
-"Restoration failed. Previous records "+
-"were retained or recovered. "+error.message
-
-);
-
-}else{
-
-message(
-
-"Recovery could not be completed. "+
-"Keep the emergency backup and do not "+
-"add new records until recovery is resolved."
-
-);
-
-alert(
-
-"Recovery requires attention. "+
-"Do not delete your emergency backup."
-
-);
-
-}
-
+ message("Restoration failed. No partial changes were committed: "+error.message);
 }finally{
 
 setBusy(false);
@@ -1799,64 +1472,8 @@ return;
 
 }
 
-let businessChanged = false;
-
-try{
-
-secureMessage(
-"Restoring encrypted business records..."
-);
-
-if(!save(clone(restored.business))){
-
-throw Error(
-"Unable to save restored business records."
-);
-
-}
-
-businessChanged = true;
-
-await replaceExpenses(
-clone(restored.expenses)
-);
-
-}catch(error){
-
-if(businessChanged){
-
-let recovered = false;
-
-try{
-
-recovered = save(
-clone(original.business)
-);
-
-}catch(ignore){}
-
-if(!recovered){
-
-throw Error(
-
-"Automatic recovery failed. "+
-"Keep your encrypted emergency backup "+
-"and stop entering new records."
-
-);
-
-}
-
-}
-
-throw Error(
-
-"Restoration failed. "+
-"Previous records were retained or recovered."
-
-);
-
-}
+await CrewLedgerSecureBridge.replaceAll(
+ clone(restored.business),clone(restored.expenses));
 
 secureMessage(
 "Encrypted backup restored successfully."
@@ -1884,6 +1501,10 @@ p.textContent="Version 1.3.0";
 
 });
 
+window.addEventListener("crewledger:unlocked",refreshStatus);
+window.addEventListener("crewledger:locked",()=>{
+ el("fullBackupCounts").textContent="Unlock CrewLedger to view records.";
+});
 refreshStatus();
 
 })();

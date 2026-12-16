@@ -379,96 +379,8 @@ return sum(arr(r.items),i=>i.amount);
 
 }
 
-function readExpenses(){
-
-return new Promise((resolve,reject)=>{
-
-const request=indexedDB.open(
-"crewledger_expenses",1
-);
-
-request.onupgradeneeded=()=>{
-
-const database=request.result;
-
-if(!database.objectStoreNames.contains("expenses")){
-
-database.createObjectStore(
-"expenses",{keyPath:"id"}
-);
-
-}
-
-};
-
-request.onerror=()=>reject(
-new Error("Unable to open expense database.")
-);
-
-request.onblocked=()=>reject(
-new Error("Expense database is blocked.")
-);
-
-request.onsuccess=()=>{
-
-const database=request.result;
-
-try{
-
-const tx=database.transaction(
-"expenses","readonly"
-);
-
-const query=tx.objectStore(
-"expenses"
-).getAll();
-
-let records=[];
-
-query.onsuccess=()=>{
-
-records=query.result||[];
-
-};
-
-tx.oncomplete=()=>{
-
-database.close();
-resolve(records);
-
-};
-
-tx.onerror=()=>{
-
-database.close();
-
-reject(new Error(
-"Unable to read expense records."
-));
-
-};
-
-tx.onabort=()=>{
-
-database.close();
-
-reject(new Error(
-"Expense database transaction aborted."
-));
-
-};
-
-}catch(error){
-
-database.close();
-reject(error);
-
-}
-
-};
-
-});
-
+async function readExpenses(){
+ return CrewLedgerSecureBridge.readExpenses();
 }
 
 function populateYears(expenses=[]){
@@ -875,6 +787,7 @@ el("taxStatus").textContent=
 try{
 
 const expenses=await readExpenses();
+if(!CrewLedgerSecureBridge.isUnlocked())return;
 
 populateYears(expenses);
 
@@ -1594,6 +1507,13 @@ openTax();
 
 }
 
+});
+
+window.addEventListener("crewledger:locked",()=>{
+ report=null;
+ setExportEnabled(false);
+ ["taxCategories","taxCompanies","taxEmployees","taxEquipmentList","taxMonths"]
+ .forEach(id=>{const node=el(id);if(node)node.textContent="";});
 });
 
 populateYears();

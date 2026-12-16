@@ -345,9 +345,9 @@ return list.reduce((s,r)=>s+Number(r[key]||0),0);
 
 }
 
-function persist(key,value){
+async function persist(key,value){
 
-if(!save({...db,[key]:value})){
+if(!await save({...db,[key]:value})){
 
 alert("Unable to save labor records.");
 
@@ -432,7 +432,7 @@ el("employeeType").onchange=employeeRateLabel;
 
 el("employeeClear").onclick=resetEmployee;
 
-el("employeeForm").onsubmit=e=>{
+el("employeeForm").onsubmit=async e=>{
 
 e.preventDefault();
 
@@ -475,7 +475,7 @@ r=>r.id!==employee.id
 
 next.push(employee);
 
-if(!persist("employees",next))return;
+if(!await persist("employees",next))return;
 
 resetEmployee();
 
@@ -656,7 +656,7 @@ updateTimeType();
 
 el("timeClear").onclick=resetTime;
 
-el("timeForm").onsubmit=e=>{
+el("timeForm").onsubmit=async e=>{
 
 e.preventDefault();
 
@@ -778,7 +778,7 @@ if(!confirm(
 
 }
 
-if(!persist("laborEntries",[
+if(!await persist("laborEntries",[
 ...otherEntries,record
 ]))return;
 
@@ -840,11 +840,11 @@ behavior:"smooth"
 
 }
 
-function deleteTime(id){
+async function deleteTime(id){
 
 if(!confirm("Delete this timesheet?"))return;
 
-if(!persist("laborEntries",
+if(!await persist("laborEntries",
 entries().filter(r=>r.id!==id)))return;
 
 if(editingTime===id)resetTime();
@@ -926,7 +926,7 @@ b.onclick=()=>deleteTime(b.dataset.deleteTime);
 
 }
 
-el("paymentForm").onsubmit=e=>{
+el("paymentForm").onsubmit=async e=>{
 
 e.preventDefault();
 
@@ -962,7 +962,7 @@ if(!confirm(
 " paid to "+employee.name+"?"
 ))return;
 
-if(!persist("laborPayments",[
+if(!await persist("laborPayments",[
 ...payments(),record
 ]))return;
 
@@ -1016,14 +1016,14 @@ el("paymentList")
 .querySelectorAll("[data-delete-payment]")
 .forEach(b=>{
 
-b.onclick=()=>{
+b.onclick=async()=>{
 
 if(!confirm(
 "Remove this payment record? "+
 "This does not reverse an actual payment."
 ))return;
 
-if(persist("laborPayments",
+if(await persist("laborPayments",
 payments().filter(
 p=>p.id!==b.dataset.deletePayment
 )))renderLabor();
@@ -1118,72 +1118,10 @@ ${dollars(Math.abs(outstanding))}
 }
 
 async function readWeeklyExpenses(start,end){
-
-return new Promise((resolve,reject)=>{
-
-const request=indexedDB.open(
-"crewledger_expenses",1
-);
-
-request.onupgradeneeded=()=>{
-
-request.transaction.abort();
-
-};
-
-request.onerror=()=>reject(
-Error("Expense database unavailable.")
-);
-
-request.onsuccess=()=>{
-
-const database=request.result;
-
-try{
-
-const tx=database.transaction(
-"expenses","readonly"
-);
-
-const query=tx.objectStore("expenses").getAll();
-
-query.onsuccess=()=>{
-
-const amount=query.result.filter(
-r=>r.date>=start&&r.date<=end
-).reduce((s,r)=>s+Number(r.amount||0),0);
-
-resolve(amount);
-
-};
-
-query.onerror=()=>reject(query.error);
-
-tx.oncomplete=()=>database.close();
-
-tx.onabort=()=>{
-
-database.close();
-
-reject(Error("Expense read failed."));
-
-};
-
-}catch(e){
-
-database.close();
-
-reject(e);
-
+ const rows=await CrewLedgerSecureBridge.readExpenses();
+ return rows.filter(r=>r.date>=start&&r.date<=end)
+ .reduce((sum,r)=>sum+Number(r.amount||0),0);
 }
-
-};
-
-});
-
-}
-
-let financialVersion=0;
 
 async function renderFinancial(){
 
@@ -1349,6 +1287,12 @@ rows.map(r=>r.map(csv).join(",")).join("\n"),
 );
 
 };
+
+window.addEventListener("crewledger:locked",()=>{
+ editingEmployee=null;editingTime=null;
+ try{el("employeeForm").reset();el("timeForm").reset();el("paymentForm").reset();renderLabor();}
+ catch(error){}
+});
 
 el("laborBack").onclick=()=>show("home");
 

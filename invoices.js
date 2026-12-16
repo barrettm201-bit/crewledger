@@ -298,7 +298,7 @@ $("saveInvoice").onclick=saveInvoice;
 
 }
 
-function saveInvoice(){
+async function saveInvoice(){
 
 if(!draft)return;
 
@@ -316,7 +316,7 @@ draft.number=nextNumber();
 
 const saved=draft;
 
-if(save({...db,invoices:[...invoices(),saved]})){
+if(await save({...db,invoices:[...invoices(),saved]})){
 
 draft=null;
 $("invoicePreview").innerHTML="";
@@ -512,6 +512,15 @@ try{w.opener=null}catch(e){}
 
 }
 
+window.addEventListener("crewledger:locked",()=>{
+ draft=null;
+ const preview=$("invoicePreview");if(preview)preview.textContent="";
+ const history=$("invoiceHistory");if(history)history.textContent="";
+ section.querySelectorAll("input, textarea").forEach(field=>{
+   if(field.type!=="file")field.value="";
+ });
+});
+
 $("previewInvoice").onclick=makeDraft;
 $("invoiceBack").onclick=()=>show("home");
 $("invoiceSearch").oninput=renderInvoices;
@@ -527,7 +536,7 @@ if(inv)printInvoice(inv);
 
 });
 
-document.addEventListener("change",e=>{
+document.addEventListener("change",async e=>{
 
 const id=e.target.dataset.invoiceStatus;
 if(!id)return;
@@ -547,11 +556,9 @@ renderInvoices();
 return;
 }
 
-save({...db,invoices:invoices().map(i=>
+if(await save({...db,invoices:invoices().map(i=>
 i.id===id?{...i,status:value}:i
-)});
-
-renderInvoices();
+)}))renderInvoices();
 
 });
 

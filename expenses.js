@@ -221,73 +221,11 @@ id="expenseBack">Back to Dashboard</button>
 
 document.querySelector("main").appendChild(section);
 
-function openDatabase(){
-
-return new Promise((resolve,reject)=>{
-
-const request=indexedDB.open(
-"crewledger_expenses",1
-);
-
-request.onupgradeneeded=()=>{
-
-const database=request.result;
-
-if(!database.objectStoreNames.contains("expenses")){
-database.createObjectStore(
-"expenses",{keyPath:"id"}
-);
-}
-
-};
-
-request.onsuccess=()=>{
-expenseDB=request.result;
-resolve();
-};
-
-request.onerror=()=>reject(request.error);
-
-});
-
-}
-
-function transaction(mode,action){
-
-return new Promise((resolve,reject)=>{
-
-const tx=expenseDB.transaction("expenses",mode);
-const store=tx.objectStore("expenses");
-
-let result;
-
-tx.oncomplete=()=>resolve(result);
-tx.onerror=()=>reject(tx.error);
-tx.onabort=()=>reject(tx.error);
-
-try{
-action(store,value=>result=value);
-}catch(e){
-tx.abort();
-reject(e);
-}
-
-});
-
-}
-
 async function loadExpenses(){
-
-records=await transaction("readonly",(store,done)=>{
-
-const request=store.getAll();
-
-request.onsuccess=()=>done(request.result);
-
-});
-
-renderExpenses();
-
+ const fresh=await CrewLedgerSecureBridge.readExpenses();
+ if(!CrewLedgerSecureBridge.isUnlocked())return;
+ records=fresh;
+ renderExpenses();
 }
 
 function sum(items){
@@ -488,9 +426,7 @@ $("saveExpense").disabled=true;
 
 try{
 
-await transaction("readwrite",store=>{
-store.put(record);
-});
+await CrewLedgerSecureBridge.upsertExpense(record);
 
 resetExpense();
 await loadExpenses();
@@ -648,6 +584,7 @@ const e=records.find(r=>r.id===id);
 if(!e||!e.photo)return;
 
 const overlay=document.createElement("div");
+overlay.dataset.crewledgerReceiptOverlay="true";
 
 overlay.style.cssText=
 "position:fixed;inset:0;background:#0d1724;"+
@@ -689,9 +626,7 @@ busy=true;
 
 try{
 
-await transaction("readwrite",store=>{
-store.delete(d.expenseDelete);
-});
+await CrewLedgerSecureBridge.deleteExpense(d.expenseDelete);
 
 if(editingExpense===d.expenseDelete)
 resetExpense();
@@ -801,13 +736,7 @@ if(!confirm(
 "Replace all current expenses and receipt photographs with this backup?"
 ))return;
 
-await transaction("readwrite",store=>{
-
-store.clear();
-
-data.records.forEach(e=>store.put(e));
-
-});
+await CrewLedgerSecureBridge.replaceExpenses(data.records);
 
 resetExpense();
 await loadExpenses();
@@ -858,15 +787,14 @@ p.textContent="Version 0.4.0";
 
 });
 
-openDatabase().then(async()=>{
-
-await loadExpenses();
-ready=true;
-
-}).catch(()=>{
-
-console.error("Expense database unavailable.");
-
+window.addEventListener("crewledger:unlocked",async()=>{
+ try{await loadExpenses();ready=true;}
+ catch(error){ready=false;console.error("Unable to read encrypted expenses:",error);}
+});
+window.addEventListener("crewledger:locked",()=>{
+ ready=false;records=[];editingExpense=null;currentPhoto="";
+ document.querySelectorAll('[data-crewledger-receipt-overlay]').forEach(e=>e.remove());
+ try{resetExpense();renderExpenses();}catch(ignore){}
 });
 
 })();

@@ -778,6 +778,8 @@ concealContent();
 
 overlay.style.display = "flex";
 
+CrewLedgerSecureBridge.lock();
+
 unlockMessage(
 
 configurationError ?
@@ -967,39 +969,44 @@ try{
 
 unlockMessage("Verifying password...");
 
-if(await verifyPassword(password)){
-
-clearAttempts();
-
-unlockApp();
-
+// Existing v1.5 vaults authenticate with the encrypted vault itself.
+// This also recovers from a power loss between rewrapping the vault key
+// and updating the old v1.4 local password verifier.
+const vaultExists=await CrewLedgerVaultStore.exists();
+const legacyVerified=await verifyPassword(password);
+if(vaultExists || legacyVerified){
+ unlockMessage("Opening encrypted records...");
+ try{
+  await CrewLedgerSecureBridge.unlockOrMigrate(password);
+ }catch(openError){
+  if(openError.name==="OperationError" ||
+     /Password must contain/.test(openError.message)){
+   const delay=recordFailure();
+   el("clUnlockPassword").value="";
+   unlockMessage(delay?
+     "Incorrect password. Try again in "+delay+" seconds.":
+     "Incorrect password. Please try again.");
+   return;
+  }
+  throw openError;
+ }
+ if(!legacyVerified){
+  // Vault decryption succeeded; reconcile the previous local verifier.
+  await storePassword(password);
+ }
+ clearAttempts();
+ unlockApp();
 }else{
-
-const delay = recordFailure();
-
-el("clUnlockPassword").value = "";
-
-unlockMessage(
-
-delay ?
-
-"Incorrect password. Try again in "+
-
-delay+" seconds.":
-
-"Incorrect password. Please try again."
-
-);
-
+ const delay=recordFailure();
+ el("clUnlockPassword").value="";
+ unlockMessage(delay?
+  "Incorrect password. Try again in "+delay+" seconds.":
+  "Incorrect password. Please try again.");
 }
 
 }catch(error){
 
-unlockMessage(
-
-"Unable to verify password."
-
-);
+unlockMessage("Cannot open vault: "+error.message);
 
 }finally{
 
@@ -1089,7 +1096,14 @@ return;
 
 }
 
-await storePassword(password);
+// Change the wrapping password before changing the local lock verifier.
+await CrewLedgerSecureBridge.changePassword(current,password);
+try{
+ await storePassword(password);
+}catch(error){
+ await CrewLedgerSecureBridge.changePassword(password,current);
+ throw error;
+}
 
 clearAttempts();
 
@@ -1243,13 +1257,13 @@ document.querySelectorAll("#settings p")
 
 .forEach(p=>{
 
-if(/^Version 1\.[123]\.\d+$/.test(
+if(/^Version 1\.[1234]\.\d+$/.test(
 
 p.textContent.trim()
 
 )){
 
-p.textContent = "Version 1.4.0";
+p.textContent = "Version 1.5.0";
 
 }
 

@@ -435,20 +435,15 @@ if(d.rates.some(r=>!r||typeof r.id!=="string"
 ||!Number.isFinite(r.rate)||r.rate<0))throw Error("Invalid rate");
 return {...d,jobs,settings:{...d.settings}};
 }
-try{
-const saved=localStorage.getItem(KEY);
-if(saved)db=normalize(JSON.parse(saved));
-}catch(e){
+// v1.5: never load or write plaintext business records during startup.
+// Security.js unlocks the encrypted vault before business actions can run.
 blocked=true;
-alert("Unable to read saved records. Restore a valid backup before entering new work.");
-}
-function save(next){
-if(blocked){alert("Restore a valid backup first.");return false}
+async function save(next){
+if(blocked){alert("Unlock CrewLedger before saving.");return false;}
 try{
-const clean=normalize(next);
-localStorage.setItem(KEY,JSON.stringify(clean));
-db=clean;return true;
-}catch(e){alert("Unable to save records.");return false}
+ const clean=normalize(next);
+ return await CrewLedgerSecureBridge.saveBusiness(clean);
+}catch(e){alert("Encrypted save failed: "+e.message);return false;}
 }
 function week(o=offset){
 let a=new Date();
@@ -549,7 +544,7 @@ $("entryTitle").textContent="Add Production";
 $("lines").innerHTML="";
 addLine();show("entry");
 }
-$("jobForm").onsubmit=e=>{
+$("jobForm").onsubmit=async e=>{
 e.preventDefault();
 const items=readLines();
 if(items.some(i=>!i.description||i.qty<=0||i.rate<0
@@ -561,7 +556,7 @@ const j={...old,id:editing||uid(),date:$("jobDate").value,
 company,order:$("workOrder").value,
 location:$("location").value,crew:$("crew").value,
 notes:$("notes").value,items};
-if(save({...db,jobs:[...db.jobs.filter(x=>x.id!==j.id),j]})){
+if(await save({...db,jobs:[...db.jobs.filter(x=>x.id!==j.id),j]})){
 offset=0;editing=null;show("home");
 }
 };
@@ -583,7 +578,7 @@ function resetRate(){
 editingRate=null;$("rateForm").reset();
 $("rateTitle").textContent="Add Billing Item";
 }
-$("rateForm").onsubmit=e=>{
+$("rateForm").onsubmit=async e=>{
 e.preventDefault();
 const r={id:editingRate||uid(),
 company:$("rateCompany").value.trim(),
@@ -592,7 +587,7 @@ description:$("rateDescription").value.trim(),
 unit:$("rateUnit").value,
 rate:Number($("rateAmount").value)};
 if(!r.company||!r.description)return alert("Complete required fields.");
-if(save({...db,rates:[...db.rates.filter(x=>x.id!==r.id),r]})){
+if(await save({...db,rates:[...db.rates.filter(x=>x.id!==r.id),r]})){
 resetRate();render();
 }
 };
@@ -620,16 +615,15 @@ ${actions?`<button class="secondary small" data-edit="${esc(j.id)}">Edit</button
 <button class="danger small" data-delete="${esc(j.id)}">Delete</button>`:""}
 </div>`;
 }
-document.addEventListener("click",e=>{
+document.addEventListener("click",async e=>{
 const d=e.target.dataset;
 if(d.edit)editJob(d.edit);
 if(d.editrate)editRate(d.editrate);
 if(d.delete&&confirm("Delete this job?")){
-save({...db,jobs:db.jobs.filter(j=>j.id!==d.delete)});render();
+if(await save({...db,jobs:db.jobs.filter(j=>j.id!==d.delete)}))render();
 }
 if(d.deleterate&&confirm("Delete this billing item?")){
-save({...db,rates:db.rates.filter(r=>r.id!==d.deleterate)});
-resetRate();render();
+if(await save({...db,rates:db.rates.filter(r=>r.id!==d.deleterate)})){resetRate();render();}
 }
 });
 function render(){
@@ -680,10 +674,10 @@ const fields=["businessName","ownerName","businessEmail","businessPhone","busine
 function loadSettings(){
 fields.forEach(k=>$(k).value=db.settings[k]??(k==="weekStart"?"1":""));
 }
-function saveSettings(){
+async function saveSettings(){
 const settings={...db.settings};
 fields.forEach(k=>settings[k]=$(k).value);
-if(save({...db,settings})){offset=0;render();alert("Settings saved.");}
+if(await save({...db,settings})){offset=0;render();alert("Settings saved.");}
 }
 function download(name,text,type){
 const url=URL.createObjectURL(new Blob([text],{type}));
@@ -716,15 +710,17 @@ try{
 const file=e.target.files[0];if(!file)return;
 const data=normalize(JSON.parse(await file.text()));
 if(!confirm("Replace all current records with this backup?"))return;
-const old=blocked;blocked=false;
-if(save(data)){
+if(await save(data)){
 loadSettings();resetRate();render();alert("Backup restored.");
-}else blocked=old;
+}
 }catch(err){alert("Invalid or unreadable backup.");}
 finally{e.target.value="";}
 }
   loadSettings();render();
 </script>
+  <script src="./vault.js"></script>
+  <script src="./vault-store.js"></script>
+  <script src="./secure-bridge.js"></script>
   <script src="./invoices.js"></script>
 <script src="./expenses.js"></script>
 <script src="./scanner.js"></script>
