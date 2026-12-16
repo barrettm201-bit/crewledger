@@ -17,13 +17,13 @@
   ],
   "icons": [
     {
-      "src": "./ridge-pillar-app-icon.png",
+      "src": "./ridge-pillar-app-icon-v2.png",
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "any"
     },
     {
-      "src": "./ridge-pillar-maskable.png",
+      "src": "./ridge-pillar-maskable-v2.png",
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "maskable"

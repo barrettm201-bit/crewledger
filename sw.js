@@ -2,7 +2,7 @@
 
 const CACHE_PREFIX = "crewledger-app-";
 
-const CACHE_NAME = CACHE_PREFIX + "1.5.1";
+const CACHE_NAME = CACHE_PREFIX + "1.5.2";
 
 const OCR_CACHE = "crewledger-ocr-5.1.1";
 
@@ -16,6 +16,8 @@ const CORE_FILES = [
 "./ridge-pillar-logo.png",
 "./ridge-pillar-app-icon.png",
 "./ridge-pillar-maskable.png",
+"./ridge-pillar-app-icon-v2.png",
+"./ridge-pillar-maskable-v2.png",
 "./invoices.js",
 "./expenses.js",
 "./scanner.js",

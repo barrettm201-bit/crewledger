@@ -260,7 +260,7 @@ async function verifyOffline(){
 try{
 
   const cache = await caches.open(
-"crewledger-app-1.5.1"
+"crewledger-app-1.5.2"
 );
 
 const files = [
@@ -268,8 +268,8 @@ const files = [
 "./index.html",
 "./manifest.json",
 "./ridge-pillar-logo.png",
-"./ridge-pillar-app-icon.png",
-"./ridge-pillar-maskable.png",
+"./ridge-pillar-app-icon-v2.png",
+"./ridge-pillar-maskable-v2.png",
 "./invoices.js",
 "./expenses.js",
 "./scanner.js",
