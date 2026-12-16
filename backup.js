@@ -302,7 +302,7 @@ if(data.type !== BACKUP_TYPE){
 
 throw new Error(
 
-"This is not a complete CrewLedger backup. "+
+"This is not a complete Ridge Pillar Field backup. "+
 "Use the original restore options for older backups."
 
 );
@@ -812,7 +812,7 @@ try{
  clone(pendingBackup.business),clone(pendingBackup.expenses));
  pendingBackup=null;
  el("fullBackupPreview").style.display="none";
- message("Complete backup restored. Reloading CrewLedger...");
+ message("Complete backup restored. Reloading Ridge Pillar Field...");
  alert("Complete backup restored successfully.");
  window.location.reload();
 }catch(error){
@@ -1503,7 +1503,7 @@ p.textContent="Version 1.3.0";
 
 window.addEventListener("crewledger:unlocked",refreshStatus);
 window.addEventListener("crewledger:locked",()=>{
- el("fullBackupCounts").textContent="Unlock CrewLedger to view records.";
+ el("fullBackupCounts").textContent="Unlock Ridge Pillar Field to view records.";
 });
 refreshStatus();
 

@@ -51,7 +51,7 @@ Preparing...
 </div>
 
 <button class="primary" id="pwaInstall">
-INSTALL CREWLEDGER
+INSTALL RIDGE PILLAR FIELD
 </button>
 
 <button class="secondary" id="pwaCheckUpdate">
@@ -66,7 +66,7 @@ INSTALL AVAILABLE UPDATE
 
 <p class="muted" id="pwaMessage">
 
-Install CrewLedger directly on your
+Install Ridge Pillar Field directly on your
 phone for quick access.
 
 </p>
@@ -131,7 +131,7 @@ event.preventDefault();
 
 installPrompt = event;
 
-message("CrewLedger is ready to install.");
+message("Ridge Pillar Field is ready to install.");
 
 });
 
@@ -141,7 +141,7 @@ installPrompt = null;
 
 updateStatus();
 
-message("CrewLedger installation completed.");
+message("Ridge Pillar Field installation completed.");
 
 });
 
@@ -149,7 +149,7 @@ el("pwaInstall").onclick = async()=>{
 
 if(standalone()){
 
-message("CrewLedger is already installed.");
+message("Ridge Pillar Field is already installed.");
 
 return;
 
@@ -177,7 +177,7 @@ message("Installation canceled.");
 
 }catch(error){
 
-message("Use your browser menu to install CrewLedger.");
+message("Use your browser menu to install Ridge Pillar Field.");
 
 }
 
@@ -260,13 +260,16 @@ async function verifyOffline(){
 try{
 
   const cache = await caches.open(
-"crewledger-app-1.5.0"
+"crewledger-app-1.5.1"
 );
 
 const files = [
 
 "./index.html",
 "./manifest.json",
+"./ridge-pillar-logo.png",
+"./ridge-pillar-app-icon.png",
+"./ridge-pillar-maskable.png",
 "./invoices.js",
 "./expenses.js",
 "./scanner.js",

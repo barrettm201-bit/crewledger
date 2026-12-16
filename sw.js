@@ -2,7 +2,7 @@
 
 const CACHE_PREFIX = "crewledger-app-";
 
-const CACHE_NAME = CACHE_PREFIX + "1.5.0";
+const CACHE_NAME = CACHE_PREFIX + "1.5.1";
 
 const OCR_CACHE = "crewledger-ocr-5.1.1";
 
@@ -13,6 +13,9 @@ const CORE_FILES = [
 "./manifest.json",
 "./icon.svg",
 "./icon-maskable.svg",
+"./ridge-pillar-logo.png",
+"./ridge-pillar-app-icon.png",
+"./ridge-pillar-maskable.png",
 "./invoices.js",
 "./expenses.js",
 "./scanner.js",
@@ -223,7 +226,7 @@ return await fetch(request);
 
 return new Response(
 
-"CrewLedger is not ready for offline use. "+
+"Ridge Pillar Field is not ready for offline use. "+
 "Connect to the internet and reopen the app.",
 
 {

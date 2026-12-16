@@ -343,7 +343,7 @@ if(!navigator.serviceWorker ||
 
 message(
 
-"Install the latest CrewLedger update "+
+"Install the latest Ridge Pillar Field update "+
 "before preparing the scanner."
 
 );
@@ -361,7 +361,7 @@ message(
 setup?
 
 "Downloading recognition resources. "+
-"Keep CrewLedger open.":
+"Keep Ridge Pillar Field open.":
 
 "Testing recognition engine..."
 
@@ -476,7 +476,7 @@ message(
 
 (navigator.onLine?
 
-"Turn on airplane mode, reopen CrewLedger "+
+"Turn on airplane mode, reopen Ridge Pillar Field "+
 "and test again.":
 
 "The scanner successfully recognized "+

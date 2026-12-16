@@ -1250,7 +1250,7 @@ return;
 }
 
 const business=db.settings.businessName||
-"CrewLedger Business";
+"Business";
 
 const summary=summaryRows(r);
 
@@ -1265,7 +1265,7 @@ const html=`
 <meta charset="UTF-8">
 
 <title>
-CrewLedger Annual Report ${esc(r.year)}
+Ridge Pillar Field Annual Report ${esc(r.year)}
 </title>
 
 <style>
@@ -1343,9 +1343,9 @@ body{padding:0}
 Print / Save as PDF
 </button>
 
-<h1>CREWLEDGER</h1>
+<h1>RIDGE PILLAR FIELD</h1>
 
-<p>Less paperwork. More production.</p>
+<p>Built for Work. Engineered for Business.</p>
 
 <h2>Annual Financial Records — ${esc(r.year)}</h2>
 
@@ -1433,7 +1433,7 @@ miles(m.businessMiles)
 
 <p>
 This report summarizes records entered
-into CrewLedger. It is not a tax return,
+into Ridge Pillar Field. It is not a tax return,
 audited financial statement or calculation
 of taxable income.
 </p>

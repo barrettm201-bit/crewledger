@@ -210,7 +210,7 @@ accept=".json" hidden>
 <p class="muted">
 Expense backups include receipt photographs.
 Keep these backups along with your regular
-CrewLedger backups.
+Ridge Pillar Field backups.
 </p>
 
 </div>

@@ -1,8 +1,8 @@
 {
   "id": "./",
-  "name": "CrewLedger",
-  "short_name": "CrewLedger",
-  "description": "Less paperwork. More production.",
+  "name": "Ridge Pillar Field",
+  "short_name": "Ridge Pillar",
+  "description": "Built for Work. Engineered for Business. Offline field operations and business records.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
@@ -17,15 +17,15 @@
   ],
   "icons": [
     {
-      "src": "./icon.svg",
-      "sizes": "any",
-      "type": "image/svg+xml",
+      "src": "./ridge-pillar-app-icon.png",
+      "sizes": "512x512",
+      "type": "image/png",
       "purpose": "any"
     },
     {
-      "src": "./icon-maskable.svg",
-      "sizes": "any",
-      "type": "image/svg+xml",
+      "src": "./ridge-pillar-maskable.png",
+      "sizes": "512x512",
+      "type": "image/png",
       "purpose": "maskable"
     }
   ]

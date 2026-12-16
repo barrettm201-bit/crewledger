@@ -228,7 +228,7 @@ id="timeClear">Clear</button>
 <h3>Record Payment</h3>
 
 <p class="muted">
-Record payments made outside CrewLedger.
+Record payments made outside Ridge Pillar Field.
 This does not transfer money.
 </p>
 

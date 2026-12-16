@@ -1,16 +1,15 @@
 <!DOCTYPE html>
 <html lang="en">
-  <link rel="manifest" href="./manifest.json">
-<link rel="icon" type="image/svg+xml" href="./icon.svg">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="manifest" href="./manifest.json">
+<link rel="icon" type="image/png" href="./ridge-pillar-app-icon.png">
 <meta name="theme-color" content="#0d1724">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="CrewLedger">
-</head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="theme-color" content="#101c2b">
-<title>CrewLedger</title>
+<meta name="apple-mobile-web-app-title" content="Ridge Pillar Field">
+<title>Ridge Pillar Field | Ridge Pillar Technologies</title>
 <style>
 :root{
 --bg:#0d1724;
@@ -35,7 +34,14 @@ background:var(--orange);color:#101c2b;
 padding:10px;border-radius:12px
 }
 h1{font-size:24px;margin:0;letter-spacing:1px}
-.tag{font-size:9px;color:var(--orange);letter-spacing:1.5px;margin-top:5px}
+.tag{font-size:10px;color:var(--orange);letter-spacing:.5px;margin-top:5px;line-height:1.4}
+.brand-icon{width:58px;height:58px;background:#071828;border-radius:12px;object-fit:contain;flex:none;padding:2px}
+.brand-copy{min-width:0}
+.brand-copy h1{font-size:19px;letter-spacing:.5px;line-height:1.12}
+.brand-copy h1 span{color:var(--orange);font-size:13px;display:block;margin-top:4px;letter-spacing:2px}
+.brand-showcase{background:#071828;border:1px solid #30445a;border-radius:13px;padding:8px 6px;margin:0 0 16px;overflow:hidden}
+.brand-showcase img{display:block;width:100%;height:auto}
+@media(max-width:375px){.brand-copy h1{font-size:17px}.tag{font-size:9px}.brand-icon{width:52px;height:52px}}
 main{max-width:800px;margin:auto;padding:16px}
 .card{
 background:var(--panel);border:1px solid var(--border);
@@ -99,16 +105,17 @@ nav button.selected{color:var(--orange)}
 <body>
 <header>
 <div class="brand">
-<div class="logo" data-icon="helmet"></div>
-<div>
-<h1>CREWLEDGER</h1>
-<div class="tag">LESS PAPERWORK. MORE PRODUCTION.</div>
+<img class="brand-icon" src="./ridge-pillar-app-icon.png" alt="" width="58" height="58">
+<div class="brand-copy">
+<h1>RIDGE PILLAR <span>FIELD</span></h1>
+<div class="tag">BUILT FOR WORK. ENGINEERED FOR BUSINESS.</div>
 </div>
 </div>
 </header>
 
 <main>
 <section id="home" class="page active">
+<div class="brand-showcase"><img src="./ridge-pillar-logo.png" alt="Ridge Pillar Technologies. Built for Work. Engineered for Business." width="1752" height="897" decoding="async"></div>
 <div class="row">
 <button class="secondary" onclick="moveWeek(-1)">&#10094;</button>
 <span class="muted" id="weekLabel"></span>
@@ -338,12 +345,10 @@ RESTORE BACKUP
 hidden onchange="restore(event)">
 </div>
 <div class="card">
-<h3>CrewLedger</h3>
-<p>Less paperwork. More production.</p>
-<p class="muted">Version 0.2.0</p>
-<p class="muted">
-Professional production management for telecom contractors.
-</p>
+<h3>Ridge Pillar Field</h3>
+<p>Built for Work. Engineered for Business.</p>
+<p class="muted">Brand update 1.5.1 · Ridge Pillar Technologies</p>
+<p class="muted">Formerly CrewLedger. Your existing offline vault, backup formats, and records remain unchanged.</p>
 </div>
 </section>
 </main>
@@ -439,7 +444,7 @@ return {...d,jobs,settings:{...d.settings}};
 // Security.js unlocks the encrypted vault before business actions can run.
 blocked=true;
 async function save(next){
-if(blocked){alert("Unlock CrewLedger before saving.");return false;}
+if(blocked){alert("Unlock Ridge Pillar Field before saving.");return false;}
 try{
  const clean=normalize(next);
  return await CrewLedgerSecureBridge.saveBusiness(clean);

@@ -358,7 +358,7 @@ style="display:none">
 
 id="clLockNow">
 
-LOCK CREWLEDGER
+LOCK RIDGE PILLAR FIELD
 
 </button>
 
@@ -422,13 +422,9 @@ class="muted"></p>
 
 <p class="muted">
 
-Application locking provides privacy
+Application locking protects access to the app.
 
-against casual access.
-
-Stored business records are not yet
-
-encrypted by this feature.
+Keep your password and a verified encrypted backup safe.
 
 </p>
 
@@ -518,13 +514,13 @@ margin:20px 0 6px;
 
 ">
 
-CREWLEDGER
+RIDGE PILLAR FIELD
 
 </h1>
 
 <p style="color:#94a3b8">
 
-Less paperwork. More production.
+Built for Work. Engineered for Business.
 
 </p>
 
@@ -604,7 +600,7 @@ font-weight:bold;
 
 ">
 
-UNLOCK CREWLEDGER
+UNLOCK RIDGE PILLAR FIELD
 
 </button>
 

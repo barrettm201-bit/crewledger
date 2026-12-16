@@ -500,7 +500,7 @@ TOTAL INVOICE<br>
 
 <footer>
 Thank you for your business.
-<br>Prepared with CrewLedger.
+<br>Prepared with Ridge Pillar Field.
 </footer>
 
 </body>
