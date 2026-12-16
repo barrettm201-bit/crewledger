@@ -147,11 +147,30 @@ async function deleteExpense(id){return mutate(s=>({...s,expenses:s.expenses.fil
 async function replaceExpenses(expenses){return mutate(s=>({...s,expenses}));}
 async function replaceAll(business,expenses){return mutate(()=>({business,expenses}));}
 async function exportAll(){assertUnlocked();return copy(snapshot);}
+async function createResumeTicket(password,key){
+ assertUnlocked();if(busy)throw Error('Finish the current save first.');
+ return handle.createResumeTicket(password,key);
+}
+async function resumeSession(ticket,key){
+ if(handle||busy)throw Error('Security operation in progress');
+ busy=true;let pending=null;
+ try{
+  if(localStorage.getItem(MIGRATION_MARKER)!==null || localStorage.getItem(LEGACY_KEY)!==null || (await legacyExpenses()).length){
+   throw Error('Previous storage cleanup requires your password.');
+  }
+  pending=await root.CrewLedgerVaultStore.resume(ticket,key);
+  const restored=validateAll(pending.data);
+  handle=pending;snapshot=restored;pending=null;generation++;
+  publish(restored);
+  return true;
+ }catch(e){if(pending)pending.lock();throw e;}
+ finally{busy=false;}
+}
 async function changePassword(oldPassword,newPassword){
  assertUnlocked();if(busy)throw Error('Complete the current save first.');
  busy=true;
  try{await handle.changePassword(oldPassword,newPassword);return true;}
  finally{busy=false;}
 }
-root.CrewLedgerSecureBridge=Object.freeze({unlockOrMigrate,lock,saveBusiness,readExpenses,upsertExpense,deleteExpense,replaceExpenses,replaceAll,exportAll,changePassword,isUnlocked:()=>!!handle});
+root.CrewLedgerSecureBridge=Object.freeze({unlockOrMigrate,lock,saveBusiness,readExpenses,upsertExpense,deleteExpense,replaceExpenses,replaceAll,exportAll,changePassword,createResumeTicket,resumeSession,isUnlocked:()=>!!handle});
 })(globalThis);

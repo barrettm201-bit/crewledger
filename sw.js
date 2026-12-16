@@ -2,7 +2,7 @@
 
 const CACHE_PREFIX = "crewledger-app-";
 
-const CACHE_NAME = CACHE_PREFIX + "1.5.2";
+const CACHE_NAME = CACHE_PREFIX + "1.5.3";
 
 const OCR_CACHE = "crewledger-ocr-5.1.1";
 
@@ -31,7 +31,8 @@ const CORE_FILES = [
 "./security.js",
 "./vault.js",
 "./vault-store.js",
-"./secure-bridge.js"
+"./secure-bridge.js",
+"./session-resume.js"
 
 ];
 

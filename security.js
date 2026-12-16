@@ -307,6 +307,7 @@ Checking...
 <p class="muted">Automatic Lock</p>
 
 <strong>5 minutes of inactivity</strong>
+<p class="muted">An active tab can refresh without another password. Manual Lock, inactivity, or closing the tab ends the remembered unlock session.</p>
 
 </div>
 
@@ -748,7 +749,7 @@ node.style.display = "none";
 
 }
 
-function lockApp(){
+function lockApp(forgetSession=true){
 
 if(locked ||
 
@@ -775,6 +776,7 @@ concealContent();
 overlay.style.display = "flex";
 
 CrewLedgerSecureBridge.lock();
+if(forgetSession) RidgePillarTabSession.forget();
 
 unlockMessage(
 
@@ -818,6 +820,7 @@ previousOverflow;
 locked = false;
 
 lastActivity = Date.now();
+RidgePillarTabSession.touch(true);
 
 hiddenAt = 0;
 
@@ -991,7 +994,13 @@ if(vaultExists || legacyVerified){
   await storePassword(password);
  }
  clearAttempts();
+ // Authentication already succeeded. Failure to create a refresh ticket
+ // must never block ordinary password-based access.
+ let resumeWarning='';
+ try{await RidgePillarTabSession.issue(password);}
+ catch(e){resumeWarning='Refresh sign-in unavailable on this device; password will be requested next time.';}
  unlockApp();
+ if(resumeWarning)securityMessage(resumeWarning);
 }else{
  const delay=recordFailure();
  el("clUnlockPassword").value="";
@@ -1103,6 +1112,12 @@ try{
 
 clearAttempts();
 
+// Old tab tickets must not survive a password change.
+RidgePillarTabSession.forget();
+try{await RidgePillarTabSession.issue(password);}catch(e){
+ securityMessage('Password changed. Refresh sign-in is unavailable until the next password unlock.');
+}
+
 clearFields();
 
 el("clChangePanel").style.display = "none";
@@ -1188,6 +1203,7 @@ checkIdle();
 if(!locked){
 
 lastActivity = Date.now();
+RidgePillarTabSession.touch();
 
 }
 
@@ -1259,7 +1275,7 @@ p.textContent.trim()
 
 )){
 
-p.textContent = "Version 1.5.0";
+p.textContent = "Version 1.5.3";
 
 }
 
@@ -1268,9 +1284,19 @@ p.textContent = "Version 1.5.0";
 refreshSecurity();
 
 if(configuration || configurationError){
-
-lockApp();
-
+ lockApp(false); // Startup must not destroy a valid tab ticket.
+ if(configuration && !configurationError){
+  busy=true;
+  el('clUnlockButton').disabled=true;
+  unlockMessage('Checking current tab session...');
+  RidgePillarTabSession.restore().then(success=>{
+   if(success){unlockApp();}
+   else{unlockMessage('');}
+  }).catch(()=>{unlockMessage('');}).finally(()=>{
+   busy=false;
+   el('clUnlockButton').disabled=false;
+  });
+ }
 }
 
 })();
